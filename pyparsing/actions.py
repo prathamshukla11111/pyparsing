@@ -39,8 +39,7 @@ class OnlyOnce:
         """
         Allow the associated parse action to be called once more.
         """
-
-        self.called = False
+        pass
 
 
 def match_only_at_col(n: int) -> ParseAction:
@@ -48,12 +47,7 @@ def match_only_at_col(n: int) -> ParseAction:
     Helper method for defining parse actions that require matching at
     a specific column in the input text.
     """
-
-    def verify_col(strg: str, locn: int, toks: ParseResults) -> None:
-        if col(locn, strg) != n:
-            raise ParseException(strg, locn, f"matched token not at column {n}")
-
-    return verify_col
+    pass
 
 
 def replace_with(repl_str: Any) -> ParseAction:
@@ -73,7 +67,7 @@ def replace_with(repl_str: Any) -> ParseAction:
        >>> term[1, ...].parse_string("324 234 N/A 234")
        ParseResults([324, 234, nan, 234], {})
     """
-    return lambda s, l, t: [repl_str]
+    pass
 
 
 def remove_quotes(s: str, l: int, t: ParseResults) -> Any:
@@ -96,7 +90,7 @@ def remove_quotes(s: str, l: int, t: ParseResults) -> Any:
        >>> dequoted.parse_string("'Now is the Winter of our Discontent'")
        ParseResults(['Now is the Winter of our Discontent'], {})
     """
-    return t[0][1:-1]
+    pass
 
 
 def with_attribute(*args: tuple[str, str], **attr_dict) -> ParseAction:
@@ -172,24 +166,7 @@ def with_attribute(*args: tuple[str, str], **attr_dict) -> ParseAction:
        1 4 0 1 0
        1,3 2,3 1,1
     """
-    attrs_list: list[tuple[str, str]] = []
-    if args:
-        attrs_list.extend(args)
-    else:
-        attrs_list.extend(attr_dict.items())
-
-    def pa(s: str, l: int, tokens: ParseResults) -> None:
-        for attrName, attrValue in attrs_list:
-            if attrName not in tokens:
-                raise ParseException(s, l, f"no matching attribute {attrName!r}")
-            if attrValue != with_attribute.ANY_VALUE and tokens[attrName] != attrValue:  # type: ignore [attr-defined]
-                raise ParseException(
-                    s,
-                    l,
-                    f"attribute {attrName!r} has value {tokens[attrName]!r}, must be {attrValue!r}",
-                )
-
-    return pa
+    pass
 
 
 with_attribute.ANY_VALUE = object()  # type: ignore [attr-defined]
@@ -250,8 +227,7 @@ def with_class(classname: str, namespace: str = "") -> ParseAction:
        1 4 0 1 0
        1,3 2,3 1,1
     """
-    classattr = f"{namespace}:class" if namespace else "class"
-    return with_attribute(**{classattr: classname})
+    pass
 
 
 # Compatibility synonyms

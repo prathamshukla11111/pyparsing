@@ -18,9 +18,7 @@ from .util import (
 
 def _suppression(expr: Union[ParserElement, str]) -> ParserElement:
     # internal helper to avoid wrapping Suppress inside another Suppress
-    if isinstance(expr, Suppress):
-        return expr
-    return Suppress(expr)
+    pass
 
 
 #
@@ -75,27 +73,7 @@ def counted_array(
          - items: ['True', 'True', 'False']
          - type: 'bool'
     """
-    intExpr: typing.Optional[ParserElement] = deprecate_argument(
-        kwargs, "intExpr", None
-    )
-
-    intExpr = intExpr or int_expr
-    array_expr = Forward()
-
-    def count_field_parse_action(s, l, t):
-        nonlocal array_expr
-        n = t[0]
-        array_expr <<= (expr * n) if n else Empty()
-        # clear list contents, but keep any named results
-        del t[:]
-
-    if intExpr is None:
-        intExpr = Word(nums).set_parse_action(lambda t: int(t[0]))
-    else:
-        intExpr = intExpr.copy()
-    intExpr.set_name("arrayLen")
-    intExpr.add_parse_action(count_field_parse_action, call_during_try=True)
-    return (intExpr + array_expr).set_name(f"(len) {expr}...")
+    pass
 
 
 def match_previous_literal(expr: ParserElement) -> ParserElement:
@@ -115,24 +93,7 @@ def match_previous_literal(expr: ParserElement) -> ParserElement:
     :class:`match_previous_expr`. Do *not* use with packrat parsing
     enabled.
     """
-    rep = Forward()
-
-    def copy_token_to_repeater(s, l, t):
-        if not t:
-            rep << Empty()
-            return
-
-        if len(t) == 1:
-            rep << t[0]
-            return
-
-        # flatten t tokens
-        tflat = _flatten(t.as_list())
-        rep << And(Literal(tt) for tt in tflat)
-
-    expr.add_parse_action(copy_token_to_repeater, call_during_try=True)
-    rep.set_name(f"(prev) {expr}")
-    return rep
+    pass
 
 
 def match_previous_expr(expr: ParserElement) -> ParserElement:
@@ -152,25 +113,7 @@ def match_previous_expr(expr: ParserElement) -> ParserElement:
     compared, so ``"1"`` is compared with ``"10"``. Do *not* use
     with packrat parsing enabled.
     """
-    rep = Forward()
-    e2 = expr.copy()
-    rep <<= e2
-
-    def copy_token_to_repeater(s, l, t):
-        matchTokens = _flatten(t.as_list())
-
-        def must_match_these_tokens(s, l, t):
-            theseTokens = _flatten(t.as_list())
-            if theseTokens != matchTokens:
-                raise ParseException(
-                    s, l, f"Expected {matchTokens}, found{theseTokens}"
-                )
-
-        rep.set_parse_action(must_match_these_tokens, call_during_try=True)
-
-    expr.add_parse_action(copy_token_to_repeater, call_during_try=True)
-    rep.set_name(f"(prev) {expr}")
-    return rep
+    pass
 
 
 def one_of(
@@ -367,7 +310,7 @@ def dict_of(key: ParserElement, value: ParserElement) -> Dict:
        >>> print(result.as_dict())
        {'shape': 'SQUARE', 'posn': 'upper left', 'color': 'light blue', 'texture': 'burlap'}
     """
-    return Dict(OneOrMore(Group(key + value)))
+    pass
 
 
 def original_text_for(
@@ -408,32 +351,14 @@ def original_text_for(
        ['<b> bold <i>text</i> </b>']
        ['<i>text</i>']
     """
-    asString: bool = deprecate_argument(kwargs, "asString", True)
-
-    asString = asString and as_string
-
-    locMarker = Empty().set_parse_action(lambda s, loc, t: loc)
-    endlocMarker = locMarker.copy()
-    endlocMarker.callPreparse = False
-    matchExpr = locMarker("_original_start") + expr + endlocMarker("_original_end")
-    if asString:
-        extractText = lambda s, l, t: s[t._original_start : t._original_end]
-    else:
-
-        def extractText(s, l, t):
-            t[:] = [s[t.pop("_original_start") : t.pop("_original_end")]]
-
-    matchExpr.set_parse_action(extractText)
-    matchExpr.ignoreExprs = expr.ignoreExprs
-    matchExpr.suppress_warning(Diagnostics.warn_ungrouped_named_tokens_in_collection)
-    return matchExpr
+    pass
 
 
 def ungroup(expr: ParserElement) -> ParserElement:
     """Helper to undo pyparsing's default grouping of And expressions,
     even if all but one are non-empty.
     """
-    return TokenConverter(expr).add_parse_action(lambda t: t[0])
+    pass
 
 
 def locatedExpr(expr: ParserElement) -> ParserElement:
@@ -454,18 +379,7 @@ def locatedExpr(expr: ParserElement) -> ParserElement:
     Be careful if the input text contains ``<TAB>`` characters, you
     may want to call :meth:`ParserElement.parse_with_tabs`
     """
-    warnings.warn(
-        f"{'locatedExpr'!r} deprecated - use {'Located'!r}",
-        PyparsingDeprecationWarning,
-        stacklevel=2,
-    )
-
-    locator = Empty().set_parse_action(lambda ss, ll, tt: ll)
-    return Group(
-        locator("locn_start")
-        + expr("value")
-        + locator.copy().leave_whitespace()("locn_end")
-    )
+    pass
 
 
 # define special default value to permit None as a significant value for
@@ -552,146 +466,13 @@ def nested_expr(
        is_odd (int) args: [['int', 'x']]
        dec_to_hex (int) args: [['char', 'hchar']]
     """
-    ignoreExpr: ParserElement = deprecate_argument(
-        kwargs, "ignoreExpr", _NO_IGNORE_EXPR_GIVEN
-    )
-
-    if ignoreExpr != ignore_expr:
-        ignoreExpr = ignore_expr if ignoreExpr is _NO_IGNORE_EXPR_GIVEN else ignoreExpr  # type: ignore [assignment]
-
-    if ignoreExpr is _NO_IGNORE_EXPR_GIVEN:
-        ignoreExpr = quoted_string()
-
-    if opener == closer:
-        raise ValueError("opening and closing strings cannot be the same")
-
-    if content is None:
-        if isinstance(opener, str_type) and isinstance(closer, str_type):
-            opener = typing.cast(str, opener)
-            closer = typing.cast(str, closer)
-            if len(opener) == 1 and len(closer) == 1:
-                if ignoreExpr is not None:
-                    content = Combine(
-                        OneOrMore(
-                            ~ignoreExpr
-                            + CharsNotIn(
-                                opener + closer + ParserElement.DEFAULT_WHITE_CHARS,
-                                exact=1,
-                            )
-                        )
-                    )
-                else:
-                    content = Combine(
-                        Empty()
-                        + CharsNotIn(
-                            opener + closer + ParserElement.DEFAULT_WHITE_CHARS
-                        )
-                    )
-            else:
-                if ignoreExpr is not None:
-                    content = Combine(
-                        OneOrMore(
-                            ~ignoreExpr
-                            + ~Literal(opener)
-                            + ~Literal(closer)
-                            + CharsNotIn(ParserElement.DEFAULT_WHITE_CHARS, exact=1)
-                        )
-                    )
-                else:
-                    content = Combine(
-                        OneOrMore(
-                            ~Literal(opener)
-                            + ~Literal(closer)
-                            + CharsNotIn(ParserElement.DEFAULT_WHITE_CHARS, exact=1)
-                        )
-                    )
-        else:
-            raise ValueError(
-                "opening and closing arguments must be strings if no content expression is given"
-            )
-
-        # for these internally-created context expressions, simulate whitespace-skipping
-        if ParserElement.DEFAULT_WHITE_CHARS:
-            content.set_parse_action(
-                lambda t: t[0].strip(ParserElement.DEFAULT_WHITE_CHARS)
-            )
-
-    ret = Forward()
-    if ignoreExpr is not None:
-        ret <<= Group(
-            _suppression(opener)
-            + ZeroOrMore(ignoreExpr | ret | content)
-            + _suppression(closer)
-        )
-    else:
-        ret <<= Group(
-            _suppression(opener) + ZeroOrMore(ret | content) + _suppression(closer)
-        )
-
-    ret.set_name(f"nested {opener}{closer} expression")
-
-    # don't override error message from content expressions
-    ret.errmsg = None
-    return ret
+    pass
 
 
 def _makeTags(tagStr, xml, suppress_LT=Suppress("<"), suppress_GT=Suppress(">")):
     """Internal helper to construct opening and closing tag expressions,
     given a tag name"""
-    if isinstance(tagStr, str_type):
-        resname = tagStr
-        tagStr = Keyword(tagStr, caseless=not xml)
-    else:
-        resname = tagStr.name
-
-    tagAttrName = Word(alphas, alphanums + "_-:")
-    if xml:
-        tagAttrValue = dbl_quoted_string.copy().set_parse_action(remove_quotes)
-        openTag = (
-            suppress_LT
-            + tagStr("tag")
-            + Dict(ZeroOrMore(Group(tagAttrName + Suppress("=") + tagAttrValue)))
-            + Opt("/", default=[False])("empty").set_parse_action(
-                lambda s, l, t: t[0] == "/"
-            )
-            + suppress_GT
-        )
-    else:
-        tagAttrValue = quoted_string.copy().set_parse_action(remove_quotes) | Word(
-            printables, exclude_chars=">"
-        )
-        openTag = (
-            suppress_LT
-            + tagStr("tag")
-            + Dict(
-                ZeroOrMore(
-                    Group(
-                        tagAttrName.set_parse_action(lambda t: t[0].lower())
-                        + Opt(Suppress("=") + tagAttrValue)
-                    )
-                )
-            )
-            + Opt("/", default=[False])("empty").set_parse_action(
-                lambda s, l, t: t[0] == "/"
-            )
-            + suppress_GT
-        )
-    closeTag = Combine(Literal("</") + tagStr + ">", adjacent=False)
-
-    openTag.set_name(f"<{resname}>")
-    # add start<tagname> results name in parse action now that ungrouped names are not reported at two levels
-    openTag.add_parse_action(
-        lambda t: t.__setitem__(
-            "start" + "".join(resname.replace(":", " ").title().split()), t.copy()
-        )
-    )
-    closeTag = closeTag(
-        "end" + "".join(resname.replace(":", " ").title().split())
-    ).set_name(f"</{resname}>")
-    openTag.tag = resname
-    closeTag.tag = resname
-    openTag.tag_body = SkipTo(closeTag())
-    return openTag, closeTag
+    pass
 
 
 def make_html_tags(
@@ -733,7 +514,7 @@ def make_xml_tags(
 
     Example: similar to :class:`make_html_tags`
     """
-    return _makeTags(tag_str, True)
+    pass
 
 
 any_open_tag: ParserElement
@@ -753,7 +534,7 @@ common_html_entity = Regex(
 
 def replace_html_entity(s, l, t):
     """Helper parser action to replace common HTML entities with their special characters"""
-    return _htmlEntityMap.get(t.entity)
+    pass
 
 
 class OpAssoc(Enum):
@@ -874,117 +655,7 @@ def infix_notation(
        -2--11
        [[['-', 2], '-', ['-', 11]]]
     """
-
-    # captive version of FollowedBy that does not do parse actions or capture results names
-    class _FB(FollowedBy):
-        def parseImpl(self, instring, loc, doActions=True):
-            self.expr.try_parse(instring, loc)
-            return loc, []
-
-    _FB.__name__ = "FollowedBy>"
-
-    ret = Forward()
-    ret.set_name(f"{base_expr.name}_expression")
-    if isinstance(lpar, str):
-        lpar = Suppress(lpar)
-    if isinstance(rpar, str):
-        rpar = Suppress(rpar)
-
-    nested_expr = (lpar + ret + rpar).set_name(f"nested_{base_expr.name}_expression")
-
-    # if lpar and rpar are not suppressed, wrap in group
-    if not (isinstance(lpar, Suppress) and isinstance(rpar, Suppress)):
-        lastExpr = base_expr | Group(nested_expr)
-    else:
-        lastExpr = base_expr | nested_expr
-
-    arity: int
-    rightLeftAssoc: opAssoc
-    pa: typing.Optional[ParseAction]
-    opExpr1: ParserElement
-    opExpr2: ParserElement
-    matchExpr: ParserElement
-    match_lookahead: ParserElement
-    for operDef in op_list:
-        opExpr, arity, rightLeftAssoc, pa = (operDef + (None,))[:4]  # type: ignore[assignment]
-        if isinstance(opExpr, str_type):
-            opExpr = ParserElement._literalStringClass(opExpr)
-        opExpr = typing.cast(ParserElement, opExpr)
-        if arity == 3:
-            if not isinstance(opExpr, (tuple, list)) or len(opExpr) != 2:
-                raise ValueError(
-                    "if numterms=3, opExpr must be a tuple or list of two expressions"
-                )
-            opExpr1, opExpr2 = opExpr
-            term_name = f"{opExpr1}{opExpr2} operations"
-        else:
-            term_name = f"{opExpr} operations"
-
-        if not 1 <= arity <= 3:
-            raise ValueError("operator must be unary (1), binary (2), or ternary (3)")
-
-        if rightLeftAssoc not in (OpAssoc.LEFT, OpAssoc.RIGHT):
-            raise ValueError("operator must indicate right or left associativity")
-
-        thisExpr: ParserElement = Forward().set_name(term_name)
-        thisExpr = typing.cast(Forward, thisExpr)
-        match_lookahead = And([])
-        if rightLeftAssoc is OpAssoc.LEFT:
-            if arity == 1:
-                match_lookahead = _FB(lastExpr + opExpr)
-                matchExpr = Group(lastExpr + opExpr[1, ...])
-            elif arity == 2:
-                if opExpr is not None:
-                    match_lookahead = _FB(lastExpr + opExpr + lastExpr)
-                    matchExpr = Group(lastExpr + (opExpr + lastExpr)[1, ...])
-                else:
-                    match_lookahead = _FB(lastExpr + lastExpr)
-                    matchExpr = Group(lastExpr[2, ...])
-            elif arity == 3:
-                match_lookahead = _FB(
-                    lastExpr + opExpr1 + lastExpr + opExpr2 + lastExpr
-                )
-                matchExpr = Group(
-                    lastExpr + (opExpr1 + lastExpr + opExpr2 + lastExpr)[1, ...]
-                )
-        elif rightLeftAssoc is OpAssoc.RIGHT:
-            if arity == 1:
-                # try to avoid LR with this extra test
-                if not isinstance(opExpr, Opt):
-                    opExpr = Opt(opExpr)
-                match_lookahead = _FB(opExpr.expr + thisExpr)
-                matchExpr = Group(opExpr + thisExpr)
-            elif arity == 2:
-                if opExpr is not None:
-                    match_lookahead = _FB(lastExpr + opExpr + thisExpr)
-                    matchExpr = Group(lastExpr + (opExpr + thisExpr)[1, ...])
-                else:
-                    match_lookahead = _FB(lastExpr + thisExpr)
-                    matchExpr = Group(lastExpr + thisExpr[1, ...])
-            elif arity == 3:
-                match_lookahead = _FB(
-                    lastExpr + opExpr1 + thisExpr + opExpr2 + thisExpr
-                )
-                matchExpr = Group(lastExpr + opExpr1 + thisExpr + opExpr2 + thisExpr)
-
-        # suppress lookahead expr from railroad diagrams
-        match_lookahead.show_in_diagram = False
-
-        # TODO - determine why this statement can't be included in the following
-        #  if pa block
-        matchExpr = match_lookahead + matchExpr
-
-        if pa:
-            if isinstance(pa, (tuple, list)):
-                matchExpr.set_parse_action(*pa)
-            else:
-                matchExpr.set_parse_action(pa)
-
-        thisExpr <<= (matchExpr | lastExpr).set_name(term_name)
-        lastExpr = thisExpr
-
-    ret <<= lastExpr
-    return ret
+    pass
 
 
 def indentedBlock(blockStatementExpr, indentStack, indent=True, backup_stacks=[]):
@@ -1078,67 +749,7 @@ def indentedBlock(blockStatementExpr, indentStack, indent=True, backup_stacks=[]
          ':',
          [[['def', 'eggs', ['(', 'z', ')'], ':', [['pass']]]]]]]
     """
-    warnings.warn(
-        f"{'indentedBlock'!r} deprecated - use {'IndentedBlock'!r}",
-        PyparsingDeprecationWarning,
-        stacklevel=2,
-    )
-
-    backup_stacks.append(indentStack[:])
-
-    def reset_stack():
-        indentStack[:] = backup_stacks[-1]
-
-    def checkPeerIndent(s, l, t):
-        if l >= len(s):
-            return
-        curCol = col(l, s)
-        if curCol != indentStack[-1]:
-            if curCol > indentStack[-1]:
-                raise ParseException(s, l, "illegal nesting")
-            raise ParseException(s, l, "not a peer entry")
-
-    def checkSubIndent(s, l, t):
-        curCol = col(l, s)
-        if curCol > indentStack[-1]:
-            indentStack.append(curCol)
-        else:
-            raise ParseException(s, l, "not a subentry")
-
-    def checkUnindent(s, l, t):
-        if l >= len(s):
-            return
-        curCol = col(l, s)
-        if not (indentStack and curCol in indentStack):
-            raise ParseException(s, l, "not an unindent")
-        if curCol < indentStack[-1]:
-            indentStack.pop()
-
-    NL = OneOrMore(LineEnd().set_whitespace_chars("\t ").suppress())
-    INDENT = (Empty() + Empty().set_parse_action(checkSubIndent)).set_name("INDENT")
-    PEER = Empty().set_parse_action(checkPeerIndent).set_name("")
-    UNDENT = Empty().set_parse_action(checkUnindent).set_name("UNINDENT")
-    if indent:
-        smExpr = Group(
-            Opt(NL)
-            + INDENT
-            + OneOrMore(PEER + Group(blockStatementExpr) + Opt(NL))
-            + UNDENT
-        )
-    else:
-        smExpr = Group(
-            Opt(NL)
-            + OneOrMore(PEER + Group(blockStatementExpr) + Opt(NL))
-            + Opt(UNDENT)
-        )
-
-    # add a parse action to remove backup_stack from list of backups
-    smExpr.add_parse_action(
-        lambda: backup_stacks.pop(-1) and None if backup_stacks else None
-    )
-    smExpr.set_fail_action(lambda a, b, c, d: reset_stack())
-    blockStatementExpr.ignore(_bslash + LineEnd())
-    return smExpr.set_name("indented block")
+    pass
 
 
 # it's easy to get these comment structures wrong - they're very common,
@@ -1186,9 +797,7 @@ def delimited_list(
     .. deprecated:: 3.1.0
        Use the :class:`DelimitedList` class instead.
     """
-    return DelimitedList(
-        expr, delim, combine, min, max, allow_trailing_delim=allow_trailing_delim
-    )
+    pass
 
 
 # Compatibility synonyms

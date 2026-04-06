@@ -53,8 +53,7 @@ def col(loc: int, strg: str) -> int:
     methods to maintain a consistent view of the parsed string, the parse
     location, and line and column positions within the parsed string.
     """
-    s = strg
-    return 1 if 0 < loc < len(s) and s[loc - 1] == "\n" else loc - s.rfind("\n", 0, loc)
+    pass
 
 
 @lru_cache(maxsize=128)
@@ -68,7 +67,7 @@ def lineno(loc: int, strg: str) -> int:
     suggested methods to maintain a consistent view of the parsed string, the
     parse location, and line and column positions within the parsed string.
     """
-    return strg.count("\n", 0, loc) + 1
+    pass
 
 
 @lru_cache(maxsize=128)
@@ -76,9 +75,7 @@ def line(loc: int, strg: str) -> str:
     """
     Returns the line of text containing loc within a string, counting newlines as line separators.
     """
-    last_cr = strg.rfind("\n", 0, loc)
-    next_cr = strg.find("\n", loc)
-    return strg[last_cr + 1 : next_cr] if next_cr >= 0 else strg[last_cr + 1 :]
+    pass
 
 
 class _UnboundedCache:
@@ -91,10 +88,10 @@ class _UnboundedCache:
             return cache_get(key, not_in_cache)
 
         def set_(_, key, value):
-            cache[key] = value
+            pass
 
         def clear(_):
-            cache.clear()
+            pass
 
         self.size = None
         self.get = types.MethodType(get, self)
@@ -114,13 +111,10 @@ class _FifoCache:
             return cache_get(key, not_in_cache)
 
         def set_(_, key, value):
-            cache[key] = value
-            while len(cache) > size:
-                # pop oldest element in cache by getting the first key
-                cache_pop(next(iter(cache)))
+            pass
 
         def clear(_):
-            cache.clear()
+            pass
 
         self.get = types.MethodType(get, self)
         self.set = types.MethodType(set_, self)
@@ -163,8 +157,7 @@ class LRUMemo:
             self._memory[key] = value
 
     def clear(self):
-        self._active.clear()
-        self._memory.clear()
+        pass
 
 
 class UnboundedMemo(dict):
@@ -178,11 +171,7 @@ class UnboundedMemo(dict):
 
 def _escape_regex_range_chars(s: str) -> str:
     # escape these chars: ^-[]
-    for c in r"\^-[]":
-        s = s.replace(c, _bslash + c)
-    s = s.replace("\n", r"\n")
-    s = s.replace("\t", r"\t")
-    return str(s)
+    pass
 
 
 class _GroupConsecutive:
@@ -224,19 +213,11 @@ class _GroupConsecutive:
 
 def _is_iterable(obj, _str_type=(str, bytes), _iter_exception=Exception):
     # str's are iterable, but in pyparsing, we don't want to iterate over them
-    if isinstance(obj, _str_type):
-        return False
-
-    try:
-        iter(obj)
-    except _iter_exception:  # noqa
-        return False
-    else:
-        return True
+    pass
 
 
 def _escape_re_range_char(c: str) -> str:
-    return fr"\{c}" if c in r"\^-][" else c
+    pass
 
 
 def _collapse_string_to_ranges(
@@ -328,28 +309,11 @@ def _collapse_string_to_ranges(
 
 
 def _flatten(ll: Iterable) -> list:
-    ret = []
-    for i in ll:
-        # Developer notes:
-        # - do not collapse this section of code, isinstance checks are done
-        # in optimal order
-        if isinstance(i, str):
-            ret.append(i)
-        elif isinstance(i, Iterable):
-            ret.extend(_flatten(i))
-        else:
-            ret.append(i)
-    return ret
+    pass
 
 
 def _convert_escaped_numerics_to_char(s: str) -> str:
-    if s == "0":
-        return "\0"
-    if s.isdigit() and len(s) == 3:
-        return chr(int(s, 8))
-    elif s.startswith(("u", "x")):
-        return chr(int(s[1:], 16))
-    return s
+    pass
 
 
 def make_compressed_re(
@@ -368,11 +332,7 @@ def make_compressed_re(
     """
 
     def get_suffixes_from_common_prefixes(namelist: list[str]):
-        if len(namelist) > 1:
-            for prefix, suffixes in itertools.groupby(namelist, key=lambda s: s[:1]):
-                yield prefix, sorted([s[1:] for s in suffixes], key=len, reverse=True)
-        else:
-            yield namelist[0][0], [namelist[0][1:]]
+        pass
 
     if _level == 1:
         if not word_list:
@@ -458,23 +418,13 @@ def replaced_by_pep8(compat_name: str, fn: C) -> C:
 
         @wraps(fn)
         def _inner(self, *args, **kwargs):
-            warnings.warn(
-                f"{compat_name!r} deprecated - use {fn.__name__!r}",
-                PyparsingDeprecationWarning,
-                stacklevel=2,
-            )
-            return fn(self, *args, **kwargs)
+            pass
 
     else:
 
         @wraps(fn)
         def _inner(*args, **kwargs):
-            warnings.warn(
-                f"{compat_name!r} deprecated - use {fn.__name__!r}",
-                PyparsingDeprecationWarning,
-                stacklevel=2,
-            )
-            return fn(*args, **kwargs)
+            pass
 
     _inner.__doc__ = f"""
         .. deprecated:: 3.0.0
@@ -493,22 +443,11 @@ def replaced_by_pep8(compat_name: str, fn: C) -> C:
 
 
 def _to_pep8_name(s: str, _re_sub_pattern=re.compile(r"([a-z])([A-Z])")) -> str:
-    s = _re_sub_pattern.sub(r"\1_\2", s)
-    return s.lower()
+    pass
 
 
 def deprecate_argument(
     kwargs: dict[str, Any], arg_name: str, default_value=None, *, new_name: str = ""
 ) -> Any:
 
-    if arg_name in kwargs:
-        new_name = new_name or _to_pep8_name(arg_name)
-        warnings.warn(
-            f"{arg_name!r} argument is deprecated, use {new_name!r}",
-            category=PyparsingDeprecationWarning,
-            stacklevel=3,
-        )
-    else:
-        kwargs[arg_name] = default_value
-
-    return kwargs[arg_name]
+    pass

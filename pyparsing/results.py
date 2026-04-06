@@ -318,7 +318,7 @@ class ParseResults:
         return iter(self._toklist[::-1])
 
     def keys(self):
-        return iter(self._tokdict)
+        pass
 
     def values(self):
         return (self[k] for k in self.keys())
@@ -330,7 +330,7 @@ class ParseResults:
         """
         Since ``keys()`` returns an iterator, this method is helpful in bypassing
         code that looks for the existence of any defined results names."""
-        return not not self._tokdict
+        pass
 
     def pop(self, *args, **kwargs):
         """
@@ -378,21 +378,7 @@ class ParseResults:
            ['AAB', '123', '321']
 
         """
-        if not args:
-            args = [-1]
-        for k, v in kwargs.items():
-            if k == "default":
-                args = (args[0], v)
-            else:
-                raise TypeError(f"pop() got an unexpected keyword argument {k!r}")
-        if isinstance(args[0], int) or len(args) == 1 or args[0] in self:
-            index = args[0]
-            ret = self[index]
-            del self[index]
-            return ret
-        else:
-            defaultvalue = args[1]
-            return defaultvalue
+        pass
 
     def get(self, key, default_value=None):
         """
@@ -447,13 +433,7 @@ class ParseResults:
            [0, '0', '123', '321']
 
         """
-        self._toklist.insert(index, ins_string)
-        # fixup indices in token dictionary
-        for occurrences in self._tokdict.values():
-            for k, (value, position) in enumerate(occurrences):
-                occurrences[k] = _ParseResultsWithOffset(
-                    value, position + (position > index)
-                )
+        pass
 
     def append(self, item):
         """
@@ -477,7 +457,7 @@ class ParseResults:
            >>> print(numlist.parse_string("0 123 321"))
            ['0', '123', '321', 444]
         """
-        self._toklist.append(item)
+        pass
 
     def extend(self, itemseq):
         """
@@ -504,17 +484,13 @@ class ParseResults:
 
            ['lskdjsdlkjflksddsklfjkldsjdksl']
         """
-        if isinstance(itemseq, ParseResults):
-            self.__iadd__(itemseq)
-        else:
-            self._toklist.extend(itemseq)
+        pass
 
     def clear(self):
         """
         Clear all elements and results names.
         """
-        del self._toklist[:]
-        self._tokdict.clear()
+        pass
 
     def __getattr__(self, name):
         try:
@@ -575,15 +551,7 @@ class ParseResults:
         )
 
     def _asStringList(self, sep=""):
-        out = []
-        for item in self._toklist:
-            if out and sep:
-                out.append(sep)
-            if isinstance(item, ParseResults):
-                out += item._asStringList()
-            else:
-                out.append(str(item))
-        return out
+        pass
 
     def as_list(self, *, flatten: bool = False) -> list:
         """
@@ -615,14 +583,7 @@ class ParseResults:
         .. versionchanged:: 3.2.0
            New ``flatten`` argument.
         """
-
-        if flatten:
-            return [*_flatten(self)]
-        else:
-            return [
-                res.as_list() if isinstance(res, ParseResults) else res
-                for res in self._toklist
-            ]
+        pass
 
     def as_dict(self) -> dict:
         """
@@ -656,14 +617,7 @@ class ParseResults:
            >>> print(json.dumps(result.as_dict()))
            {"year": "1999", "month": "12", "day": "31"}
         """
-
-        def to_item(obj):
-            if isinstance(obj, ParseResults):
-                return obj.as_dict() if obj.haskeys() else [to_item(v) for v in obj]
-            else:
-                return obj
-
-        return dict((k, to_item(v)) for k, v in self.items())
+        pass
 
     def copy(self) -> ParseResults:
         """
@@ -687,22 +641,7 @@ class ParseResults:
 
         .. versionadded:: 3.1.0
         """
-        ret = self.copy()
-        # replace values with copies if they are of known mutable types
-        for i, obj in enumerate(self._toklist):
-            if isinstance(obj, ParseResults):
-                ret._toklist[i] = obj.deepcopy()
-            elif isinstance(obj, (str, bytes)):
-                pass
-            elif isinstance(obj, MutableMapping):
-                ret._toklist[i] = dest = type(obj)()
-                for k, v in obj.items():
-                    dest[k] = v.deepcopy() if isinstance(v, ParseResults) else v
-            elif isinstance(obj, Iterable):
-                ret._toklist[i] = type(obj)(
-                    v.deepcopy() if isinstance(v, ParseResults) else v for v in obj  # type: ignore[call-arg]
-                )
-        return ret
+        pass
 
     def get_name(self) -> str | None:
         r"""
@@ -736,28 +675,7 @@ class ParseResults:
            house_number : 221B
 
         """
-        if self._name:
-            return self._name
-        elif self._parent:
-            par: ParseResults = self._parent
-            parent_tokdict_items = par._tokdict.items()
-            return next(
-                (
-                    k
-                    for k, vlist in parent_tokdict_items
-                    for v, loc in vlist
-                    if v is self
-                ),
-                None,
-            )
-        elif (
-            len(self) == 1
-            and len(self._tokdict) == 1
-            and next(iter(self._tokdict.values()))[0][1] in (0, -1)
-        ):
-            return next(iter(self._tokdict.keys()))
-        else:
-            return None
+        pass
 
     def dump(self, indent="", full=True, include_list=True, _depth=0) -> str:
         """
@@ -784,58 +702,7 @@ class ParseResults:
            - month: '12'
            - year: '1999'
         """
-        out = []
-        NL = "\n"
-        out.append(indent + str(self.as_list()) if include_list else "")
-
-        if not full:
-            return "".join(out)
-
-        if self.haskeys():
-            items = sorted((str(k), v) for k, v in self.items())
-            for k, v in items:
-                if out:
-                    out.append(NL)
-                out.append(f"{indent}{('  ' * _depth)}- {k}: ")
-                if not isinstance(v, ParseResults):
-                    out.append(repr(v))
-                    continue
-
-                if not v:
-                    out.append(str(v))
-                    continue
-
-                out.append(
-                    v.dump(
-                        indent=indent,
-                        full=full,
-                        include_list=include_list,
-                        _depth=_depth + 1,
-                    )
-                )
-        if not any(isinstance(vv, ParseResults) for vv in self):
-            return "".join(out)
-
-        v = self
-        incr = "  "
-        nl = "\n"
-        for i, vv in enumerate(v):
-            if isinstance(vv, ParseResults):
-                vv_dump = vv.dump(
-                    indent=indent,
-                    full=full,
-                    include_list=include_list,
-                    _depth=_depth + 1,
-                )
-                out.append(
-                    f"{nl}{indent}{incr * _depth}[{i}]:{nl}{indent}{incr * (_depth + 1)}{vv_dump}"
-                )
-            else:
-                out.append(
-                    f"{nl}{indent}{incr * _depth}[{i}]:{nl}{indent}{incr * (_depth + 1)}{vv}"
-                )
-
-        return "".join(out)
+        pass
 
     def pprint(self, *args, **kwargs):
         """
@@ -866,7 +733,7 @@ class ParseResults:
              ['(', 'fnb', ['c', 'd', '200'], ')'],
              '100']]
         """
-        pprint.pprint(self.as_list(), *args, **kwargs)
+        pass
 
     # add support for pickle protocol
     def __getstate__(self):
@@ -898,15 +765,7 @@ class ParseResults:
         name-value relations as results names. If an optional ``name`` argument is
         given, a nested :class:`ParseResults` will be returned.
         """
-        ret = cls([])
-        for k, v in other.items():
-            if isinstance(v, Mapping):
-                ret += cls.from_dict(v, name=k)
-            else:
-                ret += cls([v], name=k, aslist=_is_iterable(v))
-        if name is not None:
-            ret = cls([ret], name=name)
-        return ret
+        pass
 
     asList = as_list
     """

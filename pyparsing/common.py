@@ -192,14 +192,14 @@ class pyparsing_common:
         """
         Parse action for converting parsed integers to Python int
         """
-        return [int(tt) for tt in t]
+        pass
 
     @staticmethod
     def convert_to_float(_, __, t):
         """
         Parse action for converting parsed numbers to Python float
         """
-        return [float(tt) for tt in t]
+        pass
 
     integer = (
         Word(nums)
@@ -354,14 +354,7 @@ class pyparsing_common:
 
             [datetime.date(1999, 12, 31)]
         """
-
-        def cvt_fn(ss, ll, tt):
-            try:
-                return datetime.strptime(tt[0], fmt).date()
-            except ValueError as ve:
-                raise ParseException(ss, ll, str(ve))
-
-        return cvt_fn
+        pass
 
     @staticmethod
     def convert_to_datetime(fmt: str = "%Y-%m-%dT%H:%M:%S.%f"):
@@ -385,14 +378,7 @@ class pyparsing_common:
 
             [datetime.datetime(1999, 12, 31, 23, 59, 59, 999000)]
         """
-
-        def cvt_fn(s, l, t):
-            try:
-                return datetime.strptime(t[0], fmt)
-            except ValueError as ve:
-                raise ParseException(s, l, str(ve))
-
-        return cvt_fn
+        pass
 
     iso8601_date = Regex(
         r"(?P<year>\d{4})(?:-(?P<month>\d\d)(?:-(?P<day>\d\d))?)?"
@@ -418,20 +404,7 @@ class pyparsing_common:
         Invalid dates will raise a :class:`ParseException` with the
         error message indicating the invalid date fields.
         """
-        year = int(t.year.lstrip("0") or 0)
-        month = int(t.month or 1)
-        day = int(t.day or 1)
-        hour = int(t.hour or 0)
-        minute = int(t.minute or 0)
-        second = float(t.second or 0)
-        try:
-            return datetime(
-                year, month, day, hour, minute, int(second), int((second % 1) * 1000)
-            )
-        except ValueError as ve:
-            raise ParseException(t, l, f"Invalid date/time: {ve}").with_traceback(
-                ve.__traceback__
-            ) from None
+        pass
 
     if PY_310_OR_LATER:
         iso8601_date_validated = iso8601_date().add_parse_action(as_datetime)
@@ -468,7 +441,7 @@ class pyparsing_common:
 
             More info at the pyparsing wiki page
         """
-        return pyparsing_common._html_stripper.transform_string(tokens[0])
+        pass
 
     _commasepitem = (
         Combine(
@@ -490,12 +463,12 @@ class pyparsing_common:
     @staticmethod
     def upcase_tokens(s, l, t):
         """Parse action to convert tokens to upper case."""
-        return [tt.upper() for tt in t]
+        pass
 
     @staticmethod
     def downcase_tokens(s, l, t):
         """Parse action to convert tokens to lower case."""
-        return [tt.lower() for tt in t]
+        pass
 
     # fmt: off
     url = Regex(
